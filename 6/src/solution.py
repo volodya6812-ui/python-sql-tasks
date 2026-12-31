@@ -60,4 +60,73 @@ def get_all_courses(conn):
 
 # BEGIN (write your solution here)
 
+def save_lesson(conn, lesson):
+    with conn.cursor(row_factory=namedtuple_row) as cur:
+        if lesson.id is None:
+            cur.execute(
+                """
+                INSERT INTO lessons (name, text, course_id)
+                VALUES (%s, %s, %s)
+                RETURNING id
+                """,
+                (lesson.name, lesson.text, lesson.course_id),
+            )
+            lesson.id = cur.fetchone().id
+        else:
+            cur.execute(
+                """
+                UPDATE lessons
+                SET name = %s, text = %s, course_id = %s
+                WHERE id = %s
+                """,
+                (lesson.name, lesson.text, lesson.course_id, lesson.id),
+            )
+
+    return lesson.id
+
+
+def find_lesson(conn, lesson_id):
+    with conn.cursor(row_factory=namedtuple_row) as cur:
+        cur.execute(
+            "SELECT id, name, text, course_id FROM lessons WHERE id = %s",
+            (lesson_id,),
+        )
+        result = cur.fetchone()
+
+        if result is not None:
+            return Lesson(
+                id=result.id,
+                name=result.name,
+                text=result.text,
+                course_id=result.course_id,
+            )
+
+    return None
+
+
+def get_course_lessons(conn, course_id):
+    lessons = []
+
+    with conn.cursor(row_factory=namedtuple_row) as cur:
+        cur.execute(
+            """
+            SELECT id, name, text, course_id
+            FROM lessons
+            WHERE course_id = %s
+            ORDER BY id
+            """,
+            (course_id,),
+        )
+
+        for row in cur.fetchall():
+            lessons.append(
+                Lesson(
+                    id=row.id,
+                    name=row.name,
+                    text=row.text,
+                    course_id=row.course_id,
+                )
+            )
+
+    return lessons
 # END
